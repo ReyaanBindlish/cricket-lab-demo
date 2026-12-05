@@ -8,6 +8,7 @@ header{background:#14361f;color:#fff;padding:20px 24px} header h1{margin:0;font-
 main{max-width:1000px;margin:0 auto;padding:16px 20px 60px}
 h2{font-size:19px;margin:6px 0} section{background:#fff;border:1px solid #dde2dc;border-radius:8px;padding:16px;margin:18px 0}
 video,.sheet{width:100%;border-radius:4px;background:#000} .sheet{margin-top:8px}
+h3{font-size:16px;margin:14px 0 6px} details{margin:10px 0} summary{cursor:pointer;font-weight:600}
 table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px} th,td{border:1px solid #dde2dc;padding:5px 8px;text-align:left;vertical-align:top}
 th{background:#eef2ec} .credit{font-size:13px;color:#333} .note{background:#fff6dd;padding:8px;border-left:4px solid #e0a800}
 .unk{color:#9a5b00;font-weight:600} .meas{color:#14532d;font-weight:600} .desc{color:#555;font-size:13px}
@@ -16,169 +17,123 @@ th{background:#eef2ec} .credit{font-size:13px;color:#333} .note{background:#fff6
 <header><h1>AI Cricket Performance Lab - vision demo</h1></header>
 <div class="banner">Demo on public Creative Commons clips - simulation app, no machine connected</div>
 <main>
-<p>Four real batting clips from Wikimedia Commons (adult club cricket) were run through the
-lab's vision pipeline on a 2-core cloud CPU on 5 Dec 2026. Results are shown exactly as produced, including the bad ones.</p>
-<p class="legend"><b>Overlay key:</b> <span style="color:#0aa">cyan box = classical OpenCV finder</span>
-<span style="color:#d22">red box = trained detector</span> <span style="color:#090">green skeleton = pose (joints &ge; 0.6 only)</span>
-<span style="color:#b80">orange UNKNOWN = below the confidence gate, nothing drawn</span></p>
+<p>Four real batting clips from Wikimedia Commons (adult club cricket, by Acabashi, CC BY-SA 4.0) run through the lab's
+vision pipeline on a cloud CPU on 5 Dec 2026. This page shows the <b>v2</b> pipeline as the main result, with the v1 result
+kept for comparison. Results are shown exactly as produced, including the bad ones.</p>
 
-<section id="takeaway"><h2>What this shows / what it does not</h2>
-<p><b>Shows:</b></p><ul>
-<li>The pipeline runs end to end on real cricket video: capture checks, two ball detectors, pose, and the app's confidence gates and observations.</li>
-<li>The gates work as designed for <i>low</i> confidence: below 0.5 (ball) or 0.6 (pose joints) the frame is stamped UNKNOWN and nothing is drawn.</li>
-<li>Without a pitch calibration the app refuses to give line, length or stride - those stay "unknown" in every clip.</li>
-<li>The dropped-frame check finds real problems in files (repeated frames at the start and end of clips).</li>
-<li>Pose (MediaPipe lite) finds a person in most side-on frames at about 20-30 ms per frame.</li>
-</ul>
-<p><b>Does not show:</b></p><ul>
-<li><b>Working ball detection.</b> The trained detector was trained only on synthetic frames. On real footage it reports a "ball" in 91-100% of frames with confidence 0.7-0.85, but a visual check of the contact sheets shows the boxes sit on heads, caps, shoes, pads, the fence and the crowd. These are confident false positives - the confidence gate does not catch them.</li>
-<li>The classical OpenCV finder also mostly fires on white clothing, caps and crowd colour, not the ball.</li>
-<li>In clip 4 the app's tracker labelled a ball track "strong" built from those false positives - a passing gate is not proof of a correct result.</li>
-<li>Pose is a single-person model: in wide match shots it often locks on to the umpire or a fielder nearest the camera, not the batter. The "head over front knee" value it then reports is about the wrong person and means nothing.</li>
-<li>No line, length, speed, bounce or stride numbers. Nothing here is calibrated, and none of it is coaching advice.</li>
-<li>These are broadcast-style / spectator clips at 480p (Commons transcodes), not the target set-up (fixed net-side camera, indoor nets, higher resolution and frame rate).</li>
+<section id="v2"><h2>What changed in v2</h2><ul>
+<li><b>Motion-confirmed ball tracks.</b> A ball candidate only counts where frame-to-frame motion agrees, and a track must move like a
+bowled or hit ball (speed, smoothness, not dwelling in one spot). Tracks built from caps, shoes or crowd are now rejected.</li>
+<li><b>The synthetic-trained model is marked experimental.</b> The trained detector has only seen synthetic frames, so its boxes count
+only where motion evidence agrees.</li>
+<li><b>Pose is limited to the batter area.</b> Pose is read only from the person whose hips are inside a box around the batter. Nobody there,
+two people there, or the box not holding (camera moves, players cross) gives "unknown".</li>
+<li><b>Everything else stays unknown.</b> No calibration, so no line, length, bounce, speed or stride.</li>
 </ul></section>
 
-<section id="summary"><h2>Summary across clips</h2>
-<table><tr><th>Clip</th><th>Frames</th><th>Ball found - classical</th><th>Ball found - trained*</th><th>Pose OK</th>
-<th>ms/frame classical</th><th>ms/frame trained</th><th>ms/frame pose</th><th>Dropped-frame estimate</th></tr>
-<tr><td>c1_pull</td><td>325</td><td>12.0%</td><td>96.3%</td><td>90.8%</td><td>3.9</td><td>282</td><td>25.4</td><td>10</td></tr><tr><td>c2_straight_drive</td><td>134</td><td>12.7%</td><td>91.0%</td><td>83.6%</td><td>4.5</td><td>624</td><td>26.5</td><td>7</td></tr><tr><td>c3_yorker</td><td>319</td><td>32.9%</td><td>96.6%</td><td>93.7%</td><td>4.8</td><td>588</td><td>27.7</td><td>9</td></tr><tr><td>c4_cover_drives</td><td>500</td><td>65.8%</td><td>98.6%</td><td>46.8%</td><td>4.7</td><td>193</td><td>21.1</td><td>6</td></tr></table>
-<p>* "Found" means the detector's best box passed the 0.5 confidence gate. It does <b>not</b> mean the box is on the ball (see above).
-Trained detector: <code>frcnn-mnv3-fpn4-e2-2141301d3a3e</code>. Pose: <code>mp-1.3.0/pose_landmarker_lite</code>.
-Times are single-frame CPU inference on a shared 2-core cloud VM.</p></section>
+<section id="takeaway"><h2>Honest summary</h2><ul>
+<li><b>No clip produces a strong ball track, and no clip gives a line or length.</b></li>
+<li><b>Ball detection on real footage is still not working.</b> v2 stops the false "strong" track of v1 (clip 4) and is more honest, but it
+does not find the ball. That needs labelled footage from a net lane to train on.</li>
+<li>Pose: with the batter area, two clips give a head-over-front-knee reading for the person in the box (c2, c4); in the other two the
+batter is not identified reliably and the answer is "unknown". These readings are not checked by a coach and are not coaching advice.</li>
+<li>These are spectator-style 480p match clips, not the target set-up (fixed camera in an indoor net lane).</li>
+</ul></section>
 
-<section id="how"><h2>How it works (pipeline)</h2><ol>
-<li>Source: Wikimedia Commons video files under CC BY-SA; the Commons 480p VP9 transcode was downloaded (the originals were rate-limited).</li>
-<li>Trim to at most 20 s around the batting action; re-encode for analysis.</li>
-<li>Capture check: frame rate, frame count, resolution, and dropped frames (timestamp gaps over 1.5 frame intervals + frozen frames).</li>
-<li>Ball, per frame: (a) classical OpenCV finder - red/white colour mask, roundness and size; (b) trained Faster R-CNN (MobileNetV3 + FPN) detector, smoke-test weights trained on synthetic frames only.</li>
-<li>Pose, per frame: MediaPipe Pose Landmarker (lite), 33 joints, one person.</li>
-<li>Confidence gates: ball &ge; 0.5, pose joints &ge; 0.6. Below the gate the result is "unknown", never guessed.</li>
-<li>App observations: Kalman ball track, bounce, line/length (needs calibration), stride (needs calibration), head-over-knee.</li>
-<li>Outputs: annotated H.264 video, contact sheet, metrics JSON per clip.</li>
-</ol></section>
+<section id="summary"><h2>Summary across clips (v1 &rarr; v2)</h2>
+<table><tr><th>Clip</th><th>Track - classical</th><th>Track - trained (experimental)</th><th>Pose: head over front knee</th><th>Line / length</th></tr>
+<tr><td>c1_pull</td><td>weak &rarr; weak</td><td>weak &rarr; weak</td><td>not_over &rarr; unknown</td><td>unknown</td></tr><tr><td>c2_straight_drive</td><td>weak &rarr; unknown (no plausible track)</td><td>weak &rarr; unknown (no plausible track)</td><td>not_over &rarr; not_over</td><td>unknown</td></tr><tr><td>c3_yorker</td><td>weak &rarr; weak</td><td>weak &rarr; weak</td><td>not_over &rarr; unknown</td><td>unknown</td></tr><tr><td>c4_cover_drives</td><td>strong &rarr; unknown (no plausible track)</td><td>strong &rarr; weak</td><td>not_over &rarr; not_over</td><td>unknown</td></tr></table>
+<p class="desc">All clip data: <a href="assets/summary.json">summary.json</a> (v2), <a href="assets/summary_v1.json">summary_v1.json</a> (v1).</p></section>
 
 <section class="clip" id="c1_pull">
   <h2>Hatfield Heath CC v Potter Street &amp; Church Langley CC Video 2 pull shot four runs.webm</h2>
   <p class="desc">A batsman executes a pull shot, the umpire indicating a boundary four runs scored during a public Saturday 35-over Herts &amp;amp; Essex Border League Premier Division &lt;a href=&quot;https://en.wikipedia.org/wiki/Club_cricket&quot; cla...</p>
+  <h3>Result (v2)</h3>
   <video controls preload="metadata" playsinline poster="assets/c1_pull/contact_sheet.png" src="assets/c1_pull/annotated.mp4"></video>
+  <img class="sheet" loading="lazy" src="assets/c1_pull/contact_sheet.png" alt="Contact sheet: annotated frames from c1_pull (v2)">
+  <h3>Before (v1) vs after (v2)</h3>
+  <table class="metrics"><tr><th></th><th>v1</th><th>v2</th></tr>
+  <tr><td>Ball - classical OpenCV finder</td><td>12.0% of frames; track <b>weak</b><br><span class=desc>weak track - only 4 detections (need 6)</span></td><td>8.6% of frames with a moving candidate; track <b>weak</b><br><span class=desc>weak track - only 5 detections (need 6)</span></td></tr>
+  <tr><td>Ball - trained detector (experimental)</td><td>96.3% of frames; track <b>weak</b><br><span class=desc>weak track - confidence 0.349 below 0.4</span></td><td>88.6% of frames with a moving candidate; track <b>weak</b><br><span class=desc>weak track - only 3 detections (need 6)</span></td></tr>
+  <tr><td>Pose - head over front knee</td><td><b>not_over</b><br><span class=desc>measured on whichever single person the model locked on to (often the umpire or a fielder)</span></td><td><b>unknown</b><br><span class=desc>unable to measure - batter not identified reliably (only 39% of frames with people; the batter region does not hold - camera moved or players crossing). Batter found in 114 of 325 frames.</span></td></tr>
+  <tr><td>Stride, line, length, bounce</td><td>unknown (no calibration)</td><td>unknown - unable to measure - batter not identified reliably (only 39% of frames with people; the batter region does not hold - camera moved or players crossing)</td></tr></table>
+  <p class="desc">Batter area for v2: [110, 120, 230, 290] pixels, marked by hand on one frame.
+  Per-clip numbers: <a href="assets/c1_pull/metrics.json">metrics.json</a>.</p>
+  <details><summary>Previous version (v1) video</summary>
+  <video controls preload="none" playsinline src="assets/c1_pull/v1_annotated.mp4"></video>
+  <p class="desc">v1 metrics: <a href="assets/c1_pull/v1_metrics.json">v1_metrics.json</a>.</p></details>
   <p class="credit"><b>Original:</b> &ldquo;Hatfield Heath CC v Potter Street &amp; Church Langley CC Video 2 pull shot four runs.webm&rdquo; by <a href="https://commons.wikimedia.org/wiki/User:Acabashi">Acabashi</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>,
   source <a href="https://commons.wikimedia.org/wiki/File:Hatfield_Heath_CC_v_Potter_Street_%26_Church_Langley_CC_Video_2_pull_shot_four_runs.webm">https://commons.wikimedia.org/wiki/File:Hatfield_Heath_CC_v_Potter_Street_%26_Church_Langley_CC_Video_2_pull_shot_four_runs.webm</a>.
   <b>Modified:</b> trimmed (full clip (0-13.0 s)) and annotated; analysed from the Wikimedia Commons 480p transcode.
-  This annotated video is released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
-  <p class="note">Side-on camera behind square leg. Pose locks on to the umpire / fielder nearest the camera, not the batter.</p>
-  <table class="metrics">
-    <tr><th>Item</th><th>Classical OpenCV finder</th><th>Trained detector (synthetic-only)</th></tr>
-    <tr><td>Frames analysed</td><td colspan="2">325 @ 25.00 fps, 854x480, 13.00 s</td></tr>
-    <tr><td>Ball "found" (conf &ge; 0.5)</td><td>39 (12.0%)</td><td>313 (96.3%)</td></tr>
-    <tr><td>Ball UNKNOWN frames</td><td>286</td><td>12</td></tr>
-    <tr><td>Mean confidence of "found"</td><td>0.56</td><td>0.77</td></tr>
-    <tr><td>ms / frame (CPU, 2 cores)</td><td>3.9</td><td>282</td></tr>
-    <tr><td>App ball-track verdict</td><td>measured - weak</td><td>measured - weak</td></tr>
-    <tr><th>Pose (MediaPipe lite)</th><th colspan="2">value</th></tr>
-    <tr><td>Person found</td><td colspan="2">295 frames (90.8%)</td></tr>
-    <tr><td>Core joints pass gate 0.6</td><td colspan="2">295 frames (90.8%); UNKNOWN 30</td></tr>
-    <tr><td>Mean landmark confidence / ms per frame</td><td colspan="2">0.83 / 25.4 ms</td></tr>
-    <tr><th>Capture check</th><th colspan="2">value</th></tr>
-    <tr><td>Dropped-frame estimate (analysed file)</td><td colspan="2">10 (frozen 10, timestamp gaps 0)</td></tr>
-    <tr><td>Dropped-frame estimate (downloaded transcode)</td><td colspan="2">11 (frozen 11, timestamp gaps 0; 325 frames decoded)</td></tr>
-  </table>
-  <details><summary>App observations (trained-detector run, no calibration)</summary>
-  <table class="metrics"><tr><th>Metric</th><th>Status</th><th>Reason given by the app</th></tr><tr><td>front_foot_stride</td><td class="unk">UNKNOWN</td><td>unable to measure - no pitch calibration for this clip</td></tr><tr><td>head_over_front_knee</td><td class="meas">MEASURED - not_over</td><td>horizontal head-to-front-knee offset / torso length</td></tr><tr><td>ball_track_points</td><td class="meas">MEASURED</td><td>313 of 325 sampled frames</td></tr><tr><td>ball_track</td><td class="meas">MEASURED - weak</td><td>weak track - confidence 0.349 below 0.4</td></tr><tr><td>bounce_frame</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.349 below 0.4</td></tr><tr><td>pitch_line</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.349 below 0.4</td></tr><tr><td>pitch_length</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.349 below 0.4</td></tr></table></details>
-  <p><a href="assets/c1_pull/metrics.json">metrics.json</a></p>
-  <img class="sheet" loading="lazy" src="assets/c1_pull/contact_sheet.png" alt="Contact sheet: 12 annotated frames from c1_pull">
-</section>
-<section class="clip" id="c2_straight_drive">
+  The v2 and v1 annotated videos and contact sheets are derivatives released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
+</section><section class="clip" id="c2_straight_drive">
   <h2>Hatfield Heath CC v Potter Street &amp; Church Langley CC Video 6 straight drive for four.webm</h2>
   <p class="desc">The batsman executes a straight drive shot to the boundary for four runs during a public Saturday 35-over Herts &amp;amp; Essex Border League Premier Division &lt;a href=&quot;https://en.wikipedia.org/wiki/Club_cricket&quot; class=&quot;extiw...</p>
+  <h3>Result (v2)</h3>
   <video controls preload="metadata" playsinline poster="assets/c2_straight_drive/contact_sheet.png" src="assets/c2_straight_drive/annotated.mp4"></video>
+  <img class="sheet" loading="lazy" src="assets/c2_straight_drive/contact_sheet.png" alt="Contact sheet: annotated frames from c2_straight_drive (v2)">
+  <h3>Before (v1) vs after (v2)</h3>
+  <table class="metrics"><tr><th></th><th>v1</th><th>v2</th></tr>
+  <tr><td>Ball - classical OpenCV finder</td><td>12.7% of frames; track <b>weak</b><br><span class=desc>weak track - only 4 detections (need 6)</span></td><td>8.2% of frames with a moving candidate; track <b>unknown (no plausible track)</b><br><span class=desc>unable to measure - no plausible ball track - 1 candidate track(s) rejected; largest (4 detections): not moving like a ball - median 2.3 px/frame (need 5.9), 0% of steps fast enough; 100% of its detec</span></td></tr>
+  <tr><td>Ball - trained detector (experimental)</td><td>91.0% of frames; track <b>weak</b><br><span class=desc>weak track - confidence 0.355 below 0.4</span></td><td>68.7% of frames with a moving candidate; track <b>unknown (no plausible track)</b><br><span class=desc>unable to measure - no plausible ball track - 1 candidate track(s) rejected; largest (17 detections): not moving like a ball - median 2.2 px/frame (need 5.9), 12% of steps fast enough; dwells on one s</span></td></tr>
+  <tr><td>Pose - head over front knee</td><td><b>not_over</b><br><span class=desc>measured on whichever single person the model locked on to (often the umpire or a fielder)</span></td><td><b>not_over</b><br><span class=desc>horizontal head-to-front-knee offset / torso length; batter = the person in the batter region. Batter found in 100 of 134 frames.</span></td></tr>
+  <tr><td>Stride, line, length, bounce</td><td>unknown (no calibration)</td><td>unknown - unable to measure - no pitch calibration for this clip</td></tr></table>
+  <p class="desc">Batter area for v2: [150, 100, 560, 480] pixels, marked by hand on one frame.
+  Per-clip numbers: <a href="assets/c2_straight_drive/metrics.json">metrics.json</a>.</p>
+  <details><summary>Previous version (v1) video</summary>
+  <video controls preload="none" playsinline src="assets/c2_straight_drive/v1_annotated.mp4"></video>
+  <p class="desc">v1 metrics: <a href="assets/c2_straight_drive/v1_metrics.json">v1_metrics.json</a>.</p></details>
   <p class="credit"><b>Original:</b> &ldquo;Hatfield Heath CC v Potter Street &amp; Church Langley CC Video 6 straight drive for four.webm&rdquo; by <a href="https://commons.wikimedia.org/wiki/User:Acabashi">Acabashi</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>,
   source <a href="https://commons.wikimedia.org/wiki/File:Hatfield_Heath_CC_v_Potter_Street_%26_Church_Langley_CC_Video_6_straight_drive_for_four.webm">https://commons.wikimedia.org/wiki/File:Hatfield_Heath_CC_v_Potter_Street_%26_Church_Langley_CC_Video_6_straight_drive_for_four.webm</a>.
   <b>Modified:</b> trimmed (full clip (0-5.36 s)) and annotated; analysed from the Wikimedia Commons 480p transcode.
-  This annotated video is released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
-  <p class="note">Very short clip. Ball is a few pixels wide at 480p and blurred while moving.</p>
-  <table class="metrics">
-    <tr><th>Item</th><th>Classical OpenCV finder</th><th>Trained detector (synthetic-only)</th></tr>
-    <tr><td>Frames analysed</td><td colspan="2">134 @ 25.00 fps, 854x480, 5.36 s</td></tr>
-    <tr><td>Ball "found" (conf &ge; 0.5)</td><td>17 (12.7%)</td><td>122 (91.0%)</td></tr>
-    <tr><td>Ball UNKNOWN frames</td><td>117</td><td>12</td></tr>
-    <tr><td>Mean confidence of "found"</td><td>0.54</td><td>0.69</td></tr>
-    <tr><td>ms / frame (CPU, 2 cores)</td><td>4.5</td><td>624</td></tr>
-    <tr><td>App ball-track verdict</td><td>measured - weak</td><td>measured - weak</td></tr>
-    <tr><th>Pose (MediaPipe lite)</th><th colspan="2">value</th></tr>
-    <tr><td>Person found</td><td colspan="2">112 frames (83.6%)</td></tr>
-    <tr><td>Core joints pass gate 0.6</td><td colspan="2">112 frames (83.6%); UNKNOWN 22</td></tr>
-    <tr><td>Mean landmark confidence / ms per frame</td><td colspan="2">0.79 / 26.5 ms</td></tr>
-    <tr><th>Capture check</th><th colspan="2">value</th></tr>
-    <tr><td>Dropped-frame estimate (analysed file)</td><td colspan="2">7 (frozen 7, timestamp gaps 0)</td></tr>
-    <tr><td>Dropped-frame estimate (downloaded transcode)</td><td colspan="2">7 (frozen 7, timestamp gaps 0; 134 frames decoded)</td></tr>
-  </table>
-  <details><summary>App observations (trained-detector run, no calibration)</summary>
-  <table class="metrics"><tr><th>Metric</th><th>Status</th><th>Reason given by the app</th></tr><tr><td>front_foot_stride</td><td class="unk">UNKNOWN</td><td>unable to measure - no pitch calibration for this clip</td></tr><tr><td>head_over_front_knee</td><td class="meas">MEASURED - not_over</td><td>horizontal head-to-front-knee offset / torso length</td></tr><tr><td>ball_track_points</td><td class="meas">MEASURED</td><td>122 of 134 sampled frames</td></tr><tr><td>ball_track</td><td class="meas">MEASURED - weak</td><td>weak track - confidence 0.355 below 0.4</td></tr><tr><td>bounce_frame</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.355 below 0.4</td></tr><tr><td>pitch_line</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.355 below 0.4</td></tr><tr><td>pitch_length</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.355 below 0.4</td></tr></table></details>
-  <p><a href="assets/c2_straight_drive/metrics.json">metrics.json</a></p>
-  <img class="sheet" loading="lazy" src="assets/c2_straight_drive/contact_sheet.png" alt="Contact sheet: 12 annotated frames from c2_straight_drive">
-</section>
-<section class="clip" id="c3_yorker">
+  The v2 and v1 annotated videos and contact sheets are derivatives released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
+</section><section class="clip" id="c3_yorker">
   <h2>Aythorpe Roding CC v Terling CC, Essex, England Video 3 batsman misses a Yorker.webm</h2>
   <p class="desc">Bowler delivers a yorker which the batsman misses during a Saturday public T20 cricket match between Aythorpe Ro</p>
+  <h3>Result (v2)</h3>
   <video controls preload="metadata" playsinline poster="assets/c3_yorker/contact_sheet.png" src="assets/c3_yorker/annotated.mp4"></video>
+  <img class="sheet" loading="lazy" src="assets/c3_yorker/contact_sheet.png" alt="Contact sheet: annotated frames from c3_yorker (v2)">
+  <h3>Before (v1) vs after (v2)</h3>
+  <table class="metrics"><tr><th></th><th>v1</th><th>v2</th></tr>
+  <tr><td>Ball - classical OpenCV finder</td><td>32.9% of frames; track <b>weak</b><br><span class=desc>weak track - confidence 0.218 below 0.4</span></td><td>20.4% of frames with a moving candidate; track <b>weak</b><br><span class=desc>weak track - only 3 detections (need 6)</span></td></tr>
+  <tr><td>Ball - trained detector (experimental)</td><td>96.6% of frames; track <b>weak</b><br><span class=desc>weak track - confidence 0.168 below 0.4</span></td><td>87.1% of frames with a moving candidate; track <b>weak</b><br><span class=desc>weak track - only 3 detections (need 6)</span></td></tr>
+  <tr><td>Pose - head over front knee</td><td><b>not_over</b><br><span class=desc>measured on whichever single person the model locked on to (often the umpire or a fielder)</span></td><td><b>unknown</b><br><span class=desc>unable to measure - batter not identified reliably (only 47% of frames with people; the batter region does not hold - camera moved or players crossing). Batter found in 140 of 319 frames.</span></td></tr>
+  <tr><td>Stride, line, length, bounce</td><td>unknown (no calibration)</td><td>unknown - unable to measure - batter not identified reliably (only 47% of frames with people; the batter region does not hold - camera moved or players crossing)</td></tr></table>
+  <p class="desc">Batter area for v2: [220, 100, 420, 420] pixels, marked by hand on one frame.
+  Per-clip numbers: <a href="assets/c3_yorker/metrics.json">metrics.json</a>.</p>
+  <details><summary>Previous version (v1) video</summary>
+  <video controls preload="none" playsinline src="assets/c3_yorker/v1_annotated.mp4"></video>
+  <p class="desc">v1 metrics: <a href="assets/c3_yorker/v1_metrics.json">v1_metrics.json</a>.</p></details>
   <p class="credit"><b>Original:</b> &ldquo;Aythorpe Roding CC v Terling CC, Essex, England Video 3 batsman misses a Yorker.webm&rdquo; by <a href="https://commons.wikimedia.org/wiki/User:Acabashi">Acabashi</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>,
   source <a href="https://commons.wikimedia.org/wiki/File:Aythorpe_Roding_CC_v_Terling_CC,_Essex,_England_Video_3_batsman_misses_a_Yorker.webm">https://commons.wikimedia.org/wiki/File:Aythorpe_Roding_CC_v_Terling_CC,_Essex,_England_Video_3_batsman_misses_a_Yorker.webm</a>.
   <b>Modified:</b> trimmed (full clip (0-12.76 s)) and annotated; analysed from the Wikimedia Commons 480p transcode.
-  This annotated video is released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
-  <p class="note">Trained-detector boxes land on heads, shoes and the fence; the real ball is mostly missed.</p>
-  <table class="metrics">
-    <tr><th>Item</th><th>Classical OpenCV finder</th><th>Trained detector (synthetic-only)</th></tr>
-    <tr><td>Frames analysed</td><td colspan="2">319 @ 25.00 fps, 854x480, 12.76 s</td></tr>
-    <tr><td>Ball "found" (conf &ge; 0.5)</td><td>105 (32.9%)</td><td>308 (96.6%)</td></tr>
-    <tr><td>Ball UNKNOWN frames</td><td>214</td><td>11</td></tr>
-    <tr><td>Mean confidence of "found"</td><td>0.56</td><td>0.77</td></tr>
-    <tr><td>ms / frame (CPU, 2 cores)</td><td>4.8</td><td>588</td></tr>
-    <tr><td>App ball-track verdict</td><td>measured - weak</td><td>measured - weak</td></tr>
-    <tr><th>Pose (MediaPipe lite)</th><th colspan="2">value</th></tr>
-    <tr><td>Person found</td><td colspan="2">299 frames (93.7%)</td></tr>
-    <tr><td>Core joints pass gate 0.6</td><td colspan="2">299 frames (93.7%); UNKNOWN 20</td></tr>
-    <tr><td>Mean landmark confidence / ms per frame</td><td colspan="2">0.81 / 27.7 ms</td></tr>
-    <tr><th>Capture check</th><th colspan="2">value</th></tr>
-    <tr><td>Dropped-frame estimate (analysed file)</td><td colspan="2">9 (frozen 9, timestamp gaps 0)</td></tr>
-    <tr><td>Dropped-frame estimate (downloaded transcode)</td><td colspan="2">9 (frozen 9, timestamp gaps 0; 319 frames decoded)</td></tr>
-  </table>
-  <details><summary>App observations (trained-detector run, no calibration)</summary>
-  <table class="metrics"><tr><th>Metric</th><th>Status</th><th>Reason given by the app</th></tr><tr><td>front_foot_stride</td><td class="unk">UNKNOWN</td><td>unable to measure - no pitch calibration for this clip</td></tr><tr><td>head_over_front_knee</td><td class="meas">MEASURED - not_over</td><td>horizontal head-to-front-knee offset / torso length</td></tr><tr><td>ball_track_points</td><td class="meas">MEASURED</td><td>308 of 319 sampled frames</td></tr><tr><td>ball_track</td><td class="meas">MEASURED - weak</td><td>weak track - confidence 0.168 below 0.4</td></tr><tr><td>bounce_frame</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.168 below 0.4</td></tr><tr><td>pitch_line</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.168 below 0.4</td></tr><tr><td>pitch_length</td><td class="unk">UNKNOWN</td><td>unable to measure - weak track - confidence 0.168 below 0.4</td></tr></table></details>
-  <p><a href="assets/c3_yorker/metrics.json">metrics.json</a></p>
-  <img class="sheet" loading="lazy" src="assets/c3_yorker/contact_sheet.png" alt="Contact sheet: 12 annotated frames from c3_yorker">
-</section>
-<section class="clip" id="c4_cover_drives">
+  The v2 and v1 annotated videos and contact sheets are derivatives released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
+</section><section class="clip" id="c4_cover_drives">
   <h2>Aythorpe Roding CC v Terling CC, Essex, England Video 2 batsman hits cover drives.webm</h2>
   <p class="desc">Batsman hits two consecutive cover drives during a Saturday public T20 cricket match between Aythorpe Roding Cri</p>
+  <h3>Result (v2)</h3>
   <video controls preload="metadata" playsinline poster="assets/c4_cover_drives/contact_sheet.png" src="assets/c4_cover_drives/annotated.mp4"></video>
+  <img class="sheet" loading="lazy" src="assets/c4_cover_drives/contact_sheet.png" alt="Contact sheet: annotated frames from c4_cover_drives (v2)">
+  <h3>Before (v1) vs after (v2)</h3>
+  <table class="metrics"><tr><th></th><th>v1</th><th>v2</th></tr>
+  <tr><td>Ball - classical OpenCV finder</td><td>65.8% of frames; track <b>strong</b><br><span class=desc>133 detected, 3 interpolated, 59 outliers rejected</span></td><td>11.6% of frames with a moving candidate; track <b>unknown (no plausible track)</b><br><span class=desc>unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough</span></td></tr>
+  <tr><td>Ball - trained detector (experimental)</td><td>98.6% of frames; track <b>strong</b><br><span class=desc>130 detected, 7 interpolated, 250 outliers rejected</span></td><td>68.2% of frames with a moving candidate; track <b>weak</b><br><span class=desc>weak track - only 5 detections (need 6)</span></td></tr>
+  <tr><td>Pose - head over front knee</td><td><b>not_over</b><br><span class=desc>measured on whichever single person the model locked on to (often the umpire or a fielder)</span></td><td><b>not_over</b><br><span class=desc>horizontal head-to-front-knee offset / torso length; batter = the person in the batter region. Batter found in 227 of 500 frames.</span></td></tr>
+  <tr><td>Stride, line, length, bounce</td><td>unknown (no calibration)</td><td>unknown - unable to measure - no pitch calibration for this clip</td></tr></table>
+  <p class="desc">Batter area for v2: [0, 110, 170, 300] pixels, marked by hand on one frame.
+  Per-clip numbers: <a href="assets/c4_cover_drives/metrics.json">metrics.json</a>.</p>
+  <details><summary>Previous version (v1) video</summary>
+  <video controls preload="none" playsinline src="assets/c4_cover_drives/v1_annotated.mp4"></video>
+  <p class="desc">v1 metrics: <a href="assets/c4_cover_drives/v1_metrics.json">v1_metrics.json</a>.</p></details>
   <p class="credit"><b>Original:</b> &ldquo;Aythorpe Roding CC v Terling CC, Essex, England Video 2 batsman hits cover drives.webm&rdquo; by <a href="https://commons.wikimedia.org/wiki/User:Acabashi">Acabashi</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>,
   source <a href="https://commons.wikimedia.org/wiki/File:Aythorpe_Roding_CC_v_Terling_CC,_Essex,_England_Video_2_batsman_hits_cover_drives.webm">https://commons.wikimedia.org/wiki/File:Aythorpe_Roding_CC_v_Terling_CC,_Essex,_England_Video_2_batsman_hits_cover_drives.webm</a>.
   <b>Modified:</b> trimmed (0-20 s of 33.2 s) and annotated; analysed from the Wikimedia Commons 480p transcode.
-  This annotated video is released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
-  <p class="note">Wide shot. The app&#x27;s tracker calls a ball track &#x27;strong&#x27; here, but the boxes follow players&#x27; caps and clothing - a false positive that passed every gate.</p>
-  <table class="metrics">
-    <tr><th>Item</th><th>Classical OpenCV finder</th><th>Trained detector (synthetic-only)</th></tr>
-    <tr><td>Frames analysed</td><td colspan="2">500 @ 25.00 fps, 854x480, 20.00 s</td></tr>
-    <tr><td>Ball "found" (conf &ge; 0.5)</td><td>329 (65.8%)</td><td>493 (98.6%)</td></tr>
-    <tr><td>Ball UNKNOWN frames</td><td>171</td><td>7</td></tr>
-    <tr><td>Mean confidence of "found"</td><td>0.61</td><td>0.85</td></tr>
-    <tr><td>ms / frame (CPU, 2 cores)</td><td>4.7</td><td>193</td></tr>
-    <tr><td>App ball-track verdict</td><td>measured - strong</td><td>measured - strong</td></tr>
-    <tr><th>Pose (MediaPipe lite)</th><th colspan="2">value</th></tr>
-    <tr><td>Person found</td><td colspan="2">234 frames (46.8%)</td></tr>
-    <tr><td>Core joints pass gate 0.6</td><td colspan="2">234 frames (46.8%); UNKNOWN 266</td></tr>
-    <tr><td>Mean landmark confidence / ms per frame</td><td colspan="2">0.77 / 21.1 ms</td></tr>
-    <tr><th>Capture check</th><th colspan="2">value</th></tr>
-    <tr><td>Dropped-frame estimate (analysed file)</td><td colspan="2">6 (frozen 6, timestamp gaps 0)</td></tr>
-    <tr><td>Dropped-frame estimate (downloaded transcode)</td><td colspan="2">11 (frozen 11, timestamp gaps 0; 830 frames decoded)</td></tr>
-  </table>
-  <details><summary>App observations (trained-detector run, no calibration)</summary>
-  <table class="metrics"><tr><th>Metric</th><th>Status</th><th>Reason given by the app</th></tr><tr><td>front_foot_stride</td><td class="unk">UNKNOWN</td><td>unable to measure - no pitch calibration for this clip</td></tr><tr><td>head_over_front_knee</td><td class="meas">MEASURED - not_over</td><td>horizontal head-to-front-knee offset / torso length</td></tr><tr><td>ball_track_points</td><td class="meas">MEASURED</td><td>493 of 500 sampled frames</td></tr><tr><td>ball_track</td><td class="meas">MEASURED - strong</td><td>130 detected, 7 interpolated, 250 outliers rejected</td></tr><tr><td>bounce_frame</td><td class="unk">UNKNOWN</td><td>unable to measure - no bounce in the track (image motion never turns from down to up)</td></tr><tr><td>pitch_line</td><td class="unk">UNKNOWN</td><td>unable to measure - no bounce in the track (image motion never turns from down to up)</td></tr><tr><td>pitch_length</td><td class="unk">UNKNOWN</td><td>unable to measure - no bounce in the track (image motion never turns from down to up)</td></tr></table></details>
-  <p><a href="assets/c4_cover_drives/metrics.json">metrics.json</a></p>
-  <img class="sheet" loading="lazy" src="assets/c4_cover_drives/contact_sheet.png" alt="Contact sheet: 12 annotated frames from c4_cover_drives">
+  The v2 and v1 annotated videos and contact sheets are derivatives released under the same licence (<a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>).</p>
 </section>
-<section><h2>Credits and licences</h2><p>All source clips are from Wikimedia Commons and licensed CC BY-SA (3.0 or 4.0). Each annotated video is a modified version
-(trimmed and annotated) and is released under the same licence as its source. Full list: <a href="LICENSE-NOTES.md">LICENSE-NOTES.md</a>.
-Players appear as filmed in public matches by the credited authors; this demo makes no claims about any player's technique.</p></section>
+
+<section><h2>Credits and licences</h2><p>All four source clips are by <a href="https://commons.wikimedia.org/wiki/User:Acabashi">Acabashi</a> on
+Wikimedia Commons, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>. Every annotated video and contact sheet
+on this page, v2 and v1, is a modified version (trimmed, re-encoded and annotated) and is released under the same licence, CC BY-SA 4.0.
+Full list: <a href="LICENSE-NOTES.md">LICENSE-NOTES.md</a>. Players appear as filmed in public matches by the credited author; this demo
+makes no claims about any player's technique.</p></section>
 </main></body></html>

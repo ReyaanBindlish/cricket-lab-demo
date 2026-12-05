@@ -1,10 +1,10 @@
 # Licence notes
 
-Every source clip comes from Wikimedia Commons. Each annotated video, contact sheet and metrics file in `assets/<clip>/` is a
+Every source clip comes from Wikimedia Commons. Each annotated video (v2 `annotated.mp4` and v1 `v1_annotated.mp4`), contact sheet and metrics file in `assets/<clip>/` is a
 derivative (modified: trimmed, re-encoded and annotated with detector boxes, pose skeleton and text) and is released
 under the **same licence as its source clip** (CC BY-SA requires derivatives to be shared under the same licence).
 
-The page text, layout and `assets/summary.json` are by the demo author and may be reused under CC BY-SA 4.0.
+The v2 videos and contact sheets are CC BY-SA 4.0 derivatives, like v1. The page text, layout, `assets/summary.json` and `assets/summary_v1.json` are by the demo author and may be reused under CC BY-SA 4.0.
 
 | Folder | Title | Author | Licence | Source page | Modification |
 |---|---|---|---|---|---|

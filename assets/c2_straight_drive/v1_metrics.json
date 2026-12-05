@@ -1,0 +1,212 @@
+{
+ "clip_id": "c2_straight_drive",
+ "title": "Hatfield Heath CC v Potter Street & Church Langley CC Video 6 straight drive for four.webm",
+ "analysed_file": "Commons 480p VP9 transcode, trimmed and re-encoded (H.264 CRF 12) for analysis",
+ "trim": "full clip (0-5.36 s)",
+ "metadata_analysed_clip": {
+  "fps": 25.0,
+  "frame_count": 134,
+  "width": 854,
+  "height": 480,
+  "duration_s": 5.36,
+  "dropped": {
+   "timestamp_gaps": [],
+   "missing_by_timestamp": 0,
+   "frozen_frames": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    132
+   ],
+   "dropped_estimate": 7,
+   "method": "timestamp gap > 1.5 x frame interval; frozen = identical to previous frame"
+  }
+ },
+ "metadata_downloaded_transcode": {
+  "fps": 25.0,
+  "frame_count": 134,
+  "width": 854,
+  "height": 480,
+  "duration_s": 5.36,
+  "dropped_estimate": 7,
+  "frozen_frames": 7,
+  "timestamp_gaps": 0
+ },
+ "frames": 134,
+ "ball": {
+  "classical": {
+   "detector": "opencv-classical-ball",
+   "gate": 0.5,
+   "frames_ball_found": 17,
+   "ball_found_pct": 12.7,
+   "frames_unknown": 117,
+   "mean_confidence_found": 0.535,
+   "mean_confidence_best_candidate_all_frames": 0.377,
+   "frames_with_any_candidate": 111,
+   "ms_per_frame": 4.528,
+   "observations": [
+    {
+     "metric": "front_foot_stride",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - no pitch calibration for this clip"
+    },
+    {
+     "metric": "head_over_front_knee",
+     "status": "measured",
+     "value_num": 0.39,
+     "value_text": "not_over",
+     "unit": "ratio",
+     "confidence": 0.963,
+     "reason": "horizontal head-to-front-knee offset / torso length"
+    },
+    {
+     "metric": "ball_track_points",
+     "status": "measured",
+     "value_num": 17.0,
+     "value_text": null,
+     "unit": "frames",
+     "confidence": 0.5,
+     "reason": "17 of 134 sampled frames"
+    },
+    {
+     "metric": "ball_track",
+     "status": "measured",
+     "value_num": 0.021,
+     "value_text": "weak",
+     "unit": "score",
+     "confidence": 0.021,
+     "reason": "weak track - only 4 detections (need 6)"
+    },
+    {
+     "metric": "bounce_frame",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "frame",
+     "confidence": null,
+     "reason": "unable to measure - weak track - only 4 detections (need 6)"
+    },
+    {
+     "metric": "pitch_line",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - weak track - only 4 detections (need 6)"
+    },
+    {
+     "metric": "pitch_length",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - weak track - only 4 detections (need 6)"
+    }
+   ]
+  },
+  "trained": {
+   "detector": "ml-frcnn-ball",
+   "gate": 0.5,
+   "frames_ball_found": 122,
+   "ball_found_pct": 91.0,
+   "frames_unknown": 12,
+   "mean_confidence_found": 0.695,
+   "mean_confidence_best_candidate_all_frames": 0.677,
+   "frames_with_any_candidate": 128,
+   "ms_per_frame": 623.807,
+   "observations": [
+    {
+     "metric": "front_foot_stride",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - no pitch calibration for this clip"
+    },
+    {
+     "metric": "head_over_front_knee",
+     "status": "measured",
+     "value_num": 0.39,
+     "value_text": "not_over",
+     "unit": "ratio",
+     "confidence": 0.963,
+     "reason": "horizontal head-to-front-knee offset / torso length"
+    },
+    {
+     "metric": "ball_track_points",
+     "status": "measured",
+     "value_num": 122.0,
+     "value_text": null,
+     "unit": "frames",
+     "confidence": 0.504,
+     "reason": "122 of 134 sampled frames"
+    },
+    {
+     "metric": "ball_track",
+     "status": "measured",
+     "value_num": 0.355,
+     "value_text": "weak",
+     "unit": "score",
+     "confidence": 0.355,
+     "reason": "weak track - confidence 0.355 below 0.4"
+    },
+    {
+     "metric": "bounce_frame",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "frame",
+     "confidence": null,
+     "reason": "unable to measure - weak track - confidence 0.355 below 0.4"
+    },
+    {
+     "metric": "pitch_line",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - weak track - confidence 0.355 below 0.4"
+    },
+    {
+     "metric": "pitch_length",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
+     "unit": "m",
+     "confidence": null,
+     "reason": "unable to measure - weak track - confidence 0.355 below 0.4"
+    }
+   ]
+  }
+ },
+ "pose": {
+  "provider": "mp-1.3.0/pose_landmarker_lite",
+  "gate": 0.6,
+  "frames_person_found": 112,
+  "pose_found_pct": 83.6,
+  "frames_core_joints_pass_gate": 112,
+  "pose_ok_pct": 83.6,
+  "frames_pose_unknown": 22,
+  "mean_landmark_confidence": 0.794,
+  "ms_per_frame": 26.493,
+  "note": "single-person model: in a wide match shot it may lock on to any player, not necessarily the batter"
+ },
+ "unknown_counts": {
+  "ball_classical": 117,
+  "ball_trained": 12,
+  "pose": 22
+ },
+ "calibration": "none - line, length, speed and stride are NOT measured (reported unknown by the app)",
+ "processing_wall_s": 88.6
+}

@@ -1,51 +1,39 @@
 {
  "clip_id": "c4_cover_drives",
  "title": "Aythorpe Roding CC v Terling CC, Essex, England Video 2 batsman hits cover drives.webm",
- "analysed_file": "Commons 480p VP9 transcode, trimmed and re-encoded (H.264 CRF 12) for analysis",
- "trim": "0-20 s of 33.2 s",
- "metadata_analysed_clip": {
-  "fps": 25.0,
-  "frame_count": 500,
-  "width": 854,
-  "height": 480,
-  "duration_s": 20.0,
-  "dropped": {
-   "timestamp_gaps": [],
-   "missing_by_timestamp": 0,
-   "frozen_frames": [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6
-   ],
-   "dropped_estimate": 6,
-   "method": "timestamp gap > 1.5 x frame interval; frozen = identical to previous frame"
-  }
- },
- "metadata_downloaded_transcode": {
-  "fps": 25.0,
-  "frame_count": 830,
-  "width": 854,
-  "height": 480,
-  "duration_s": 33.2,
-  "dropped_estimate": 11,
-  "frozen_frames": 11,
-  "timestamp_gaps": 0
- },
  "frames": 500,
+ "fps": 25.0,
+ "size": [
+  854,
+  480
+ ],
+ "pipeline": "v2 (motion-confirmed ball tracks, track plausibility gate, detector trust, batter area)",
+ "batter_region": [
+  0,
+  110,
+  170,
+  300
+ ],
+ "batter_region_source": "marked by hand on one reference frame",
+ "pose": {
+  "provider": "mediapipe pose_landmarker_lite, num_poses=5",
+  "frames_by_batter_status": {
+   "nobody": 266,
+   "identified": 227,
+   "nobody_in_region": 6,
+   "ambiguous": 1
+  },
+  "head_over_front_knee": "not_over",
+  "head_over_front_knee_reason": "horizontal head-to-front-knee offset / torso length; batter = the person in the batter region",
+  "front_foot_stride_reason": "unable to measure - no pitch calibration for this clip"
+ },
  "ball": {
   "classical": {
-   "detector": "opencv-classical-ball",
-   "gate": 0.5,
-   "frames_ball_found": 329,
-   "ball_found_pct": 65.8,
-   "frames_unknown": 171,
-   "mean_confidence_found": 0.606,
-   "mean_confidence_best_candidate_all_frames": 0.519,
-   "frames_with_any_candidate": 486,
-   "ms_per_frame": 4.658,
+   "frames_gated_candidate": 329,
+   "frames_moving_candidate": 58,
+   "moving_candidate_pct": 11.6,
+   "ball_track": "unknown",
+   "ball_track_reason": "unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
    "observations": [
     {
      "metric": "front_foot_stride",
@@ -54,7 +42,8 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no pitch calibration for this clip"
+     "reason": "unable to measure - no pitch calibration for this clip",
+     "value_json": null
     },
     {
      "metric": "head_over_front_knee",
@@ -63,25 +52,92 @@
      "value_text": "not_over",
      "unit": "ratio",
      "confidence": 0.945,
-     "reason": "horizontal head-to-front-knee offset / torso length"
+     "reason": "horizontal head-to-front-knee offset / torso length; batter = the person in the batter region",
+     "value_json": {
+      "region": [
+       0.0,
+       110.0,
+       170.0,
+       300.0
+      ],
+      "region_source": "marked by coach",
+      "frames": {
+       "nobody": 266,
+       "identified": 227,
+       "nobody_in_region": 6,
+       "ambiguous": 1
+      },
+      "identified_share": 0.97
+     }
     },
     {
      "metric": "ball_track_points",
      "status": "measured",
-     "value_num": 329.0,
+     "value_num": 58.0,
      "value_text": null,
      "unit": "frames",
-     "confidence": 0.504,
-     "reason": "329 of 500 sampled frames"
+     "confidence": 0.505,
+     "reason": "58 of 500 sampled frames have a candidate that is not static (271 static ignored); candidates, not a confirmed ball",
+     "value_json": null
     },
     {
      "metric": "ball_track",
-     "status": "measured",
-     "value_num": 0.533,
-     "value_text": "strong",
+     "status": "unknown",
+     "value_num": null,
+     "value_text": null,
      "unit": "score",
-     "confidence": 0.533,
-     "reason": "133 detected, 3 interpolated, 59 outliers rejected"
+     "confidence": null,
+     "reason": "unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
+     "value_json": {
+      "detected": 0,
+      "interpolated": 0,
+      "rejected": 329,
+      "unknown": 171,
+      "residual_px": null,
+      "max_gap": 3,
+      "static_rejected": 271,
+      "trust": "heuristic",
+      "implausible": [
+       {
+        "frames": [
+         27,
+         33
+        ],
+        "detected": 6,
+        "failures": [
+         "not moving like a ball - median 3.0 px/frame (need 5.9), 0% of steps fast enough"
+        ]
+       },
+       {
+        "frames": [
+         87,
+         104
+        ],
+        "detected": 13,
+        "failures": [
+         "not moving like a ball - median 0.7 px/frame (need 5.9), 0% of steps fast enough",
+         "dwells on one spot (13 detections within 10 px)",
+         "erratic direction (0 left-right and 3 up-down reversals)"
+        ]
+       },
+       {
+        "frames": [
+         147,
+         163
+        ],
+        "detected": 15,
+        "failures": [
+         "not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough"
+        ]
+       }
+      ],
+      "detector": "opencv-classical-ball",
+      "detector_learned": false,
+      "detector_note": null,
+      "detector_training_domain": null,
+      "detector_trust": "heuristic",
+      "detector_trust_note": null
+     }
     },
     {
      "metric": "bounce_frame",
@@ -90,7 +146,8 @@
      "value_text": null,
      "unit": "frame",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
+     "value_json": null
     },
     {
      "metric": "pitch_line",
@@ -99,7 +156,8 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
+     "value_json": null
     },
     {
      "metric": "pitch_length",
@@ -108,20 +166,23 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - no plausible ball track - 3 candidate track(s) rejected; largest (15 detections): not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
+     "value_json": null
     }
-   ]
+   ],
+   "before_v1": {
+    "ball_found_pct": 65.8,
+    "ball_track": "strong",
+    "ball_track_reason": "133 detected, 3 interpolated, 59 outliers rejected",
+    "head_over_front_knee": "not_over"
+   }
   },
   "trained": {
-   "detector": "ml-frcnn-ball",
-   "gate": 0.5,
-   "frames_ball_found": 493,
-   "ball_found_pct": 98.6,
-   "frames_unknown": 7,
-   "mean_confidence_found": 0.85,
-   "mean_confidence_best_candidate_all_frames": 0.848,
-   "frames_with_any_candidate": 495,
-   "ms_per_frame": 192.75,
+   "frames_gated_candidate": 493,
+   "frames_moving_candidate": 341,
+   "moving_candidate_pct": 68.2,
+   "ball_track": "weak",
+   "ball_track_reason": "weak track - only 5 detections (need 6)",
    "observations": [
     {
      "metric": "front_foot_stride",
@@ -130,7 +191,8 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no pitch calibration for this clip"
+     "reason": "unable to measure - no pitch calibration for this clip",
+     "value_json": null
     },
     {
      "metric": "head_over_front_knee",
@@ -139,25 +201,131 @@
      "value_text": "not_over",
      "unit": "ratio",
      "confidence": 0.945,
-     "reason": "horizontal head-to-front-knee offset / torso length"
+     "reason": "horizontal head-to-front-knee offset / torso length; batter = the person in the batter region",
+     "value_json": {
+      "region": [
+       0.0,
+       110.0,
+       170.0,
+       300.0
+      ],
+      "region_source": "marked by coach",
+      "frames": {
+       "nobody": 266,
+       "identified": 227,
+       "nobody_in_region": 6,
+       "ambiguous": 1
+      },
+      "identified_share": 0.97
+     }
     },
     {
      "metric": "ball_track_points",
      "status": "measured",
-     "value_num": 493.0,
+     "value_num": 341.0,
      "value_text": null,
      "unit": "frames",
-     "confidence": 0.622,
-     "reason": "493 of 500 sampled frames"
+     "confidence": 0.534,
+     "reason": "341 of 500 sampled frames have a candidate that is not static (152 static ignored); candidates, not a confirmed ball; experimental detector",
+     "value_json": null
     },
     {
      "metric": "ball_track",
      "status": "measured",
-     "value_num": 0.617,
-     "value_text": "strong",
+     "value_num": 0.012,
+     "value_text": "weak",
      "unit": "score",
-     "confidence": 0.617,
-     "reason": "130 detected, 7 interpolated, 250 outliers rejected"
+     "confidence": 0.012,
+     "reason": "weak track - only 5 detections (need 6)",
+     "value_json": {
+      "detected": 14,
+      "interpolated": 12,
+      "rejected": 471,
+      "unknown": 7,
+      "residual_px": 15.64,
+      "max_gap": 3,
+      "static_rejected": 152,
+      "trust": "experimental",
+      "plausibility": {
+       "n": 5,
+       "motion_confirmed": 1.0,
+       "min_speed_px_per_frame": 5.88,
+       "median_speed_px_per_frame": 8.71,
+       "fast_step_share": 0.5,
+       "dwell_s": 0.12,
+       "x_reversals": 0,
+       "y_reversals": 0,
+       "size_jump_share": 0.0,
+       "size_range": 1.17,
+       "multi_candidate_share": 0.0,
+       "in_person_share": 0.0
+      },
+      "implausible": [
+       {
+        "frames": [
+         11,
+         17
+        ],
+        "detected": 4,
+        "failures": [
+         "not moving like a ball - median 4.8 px/frame (need 5.9), 0% of steps fast enough",
+         "100% of its frames had several ball-like candidates"
+        ]
+       },
+       {
+        "frames": [
+         40,
+         63
+        ],
+        "detected": 18,
+        "failures": [
+         "not moving like a ball - median 2.5 px/frame (need 5.9), 12% of steps fast enough",
+         "89% of its frames had several ball-like candidates",
+         "61% of its detections are inside a person (head, cap, pads, shoes)"
+        ]
+       },
+       {
+        "frames": [
+         131,
+         146
+        ],
+        "detected": 14,
+        "failures": [
+         "not moving like a ball - median 2.6 px/frame (need 5.9), 15% of steps fast enough",
+         "erratic direction (3 left-right and 2 up-down reversals)",
+         "79% of its frames had several ball-like candidates"
+        ]
+       },
+       {
+        "frames": [
+         238,
+         243
+        ],
+        "detected": 6,
+        "failures": [
+         "not moving like a ball - median 2.8 px/frame (need 5.9), 0% of steps fast enough",
+         "50% of its frames had several ball-like candidates"
+        ]
+       },
+       {
+        "frames": [
+         277,
+         286
+        ],
+        "detected": 7,
+        "failures": [
+         "not moving like a ball - median 0.6 px/frame (need 5.9), 0% of steps fast enough",
+         "57% of its frames had several ball-like candidates"
+        ]
+       }
+      ],
+      "detector": "ml-frcnn-ball",
+      "detector_learned": true,
+      "detector_note": null,
+      "detector_training_domain": "undeclared",
+      "detector_trust": "experimental",
+      "detector_trust_note": "experimental detector - training domain 'undeclared' (no training_domain in the checkpoint or a .card.json next to it); its boxes count only where motion evidence agrees"
+     }
     },
     {
      "metric": "bounce_frame",
@@ -166,7 +334,8 @@
      "value_text": null,
      "unit": "frame",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - weak track - only 5 detections (need 6)",
+     "value_json": null
     },
     {
      "metric": "pitch_line",
@@ -175,7 +344,8 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - weak track - only 5 detections (need 6)",
+     "value_json": null
     },
     {
      "metric": "pitch_length",
@@ -184,28 +354,19 @@
      "value_text": null,
      "unit": "m",
      "confidence": null,
-     "reason": "unable to measure - no bounce in the track (image motion never turns from down to up)"
+     "reason": "unable to measure - weak track - only 5 detections (need 6)",
+     "value_json": null
     }
-   ]
+   ],
+   "before_v1": {
+    "ball_found_pct": 98.6,
+    "ball_track": "strong",
+    "ball_track_reason": "130 detected, 7 interpolated, 250 outliers rejected",
+    "head_over_front_knee": "not_over"
+   }
   }
  },
- "pose": {
-  "provider": "mp-1.3.0/pose_landmarker_lite",
-  "gate": 0.6,
-  "frames_person_found": 234,
-  "pose_found_pct": 46.8,
-  "frames_core_joints_pass_gate": 234,
-  "pose_ok_pct": 46.8,
-  "frames_pose_unknown": 266,
-  "mean_landmark_confidence": 0.769,
-  "ms_per_frame": 21.117,
-  "note": "single-person model: in a wide match shot it may lock on to any player, not necessarily the batter"
- },
- "unknown_counts": {
-  "ball_classical": 171,
-  "ball_trained": 7,
-  "pose": 266
- },
- "calibration": "none - line, length, speed and stride are NOT measured (reported unknown by the app)",
- "processing_wall_s": 111.5
+ "camera_motion_frames": 0,
+ "calibration": "none (only a batter region) - line, length and stride stay unknown",
+ "processing_wall_s": 103.8
 }
