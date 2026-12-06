@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cricket Lab live nets view</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --turf:#24402F;      /* net-lane matting */
+  --turf-deep:#172A1F;
+  --chalk:#F5F6F1;     /* crease paint */
+  --clay:#C9A66B;      /* pitch surface */
+  --ball:#C0281F;      /* leather ball */
+  --ink:#1B2420;
+  --mute:#8FA596;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--turf-deep);color:var(--chalk);font:16px/1.5 Archivo,system-ui,sans-serif}
+a{color:var(--clay)}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.sim{background:var(--clay);color:var(--ink);padding:8px 20px;font-weight:600;font-size:14px}
+header{padding:20px 20px 8px;max-width:1280px;margin:0 auto}
+h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(34px,5vw,56px);line-height:1;margin:0;letter-spacing:.5px}
+header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+main{max-width:1280px;margin:0 auto;padding:12px 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.stage{position:relative;background:#000;border:2px solid var(--turf);aspect-ratio:16/9;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage .idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button,select{font:600 15px Archivo,sans-serif;border-radius:3px;border:2px solid var(--clay);padding:9px 16px;cursor:pointer}
+button{background:var(--clay);color:var(--ink)}
+button.ghost{background:transparent;color:var(--chalk)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select{background:var(--turf-deep);color:var(--chalk);border-color:var(--turf)}
+label.inline{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px}
+/* scoreboard */
+.board{background:var(--ink);border:2px solid var(--turf);padding:14px 16px;align-self:start}
+.board h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px;margin:0 0 8px;color:var(--clay)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #2c3a33}
+.row:first-of-type{border-top:0}
+.row .k{color:var(--mute);font-size:14px}
+.row .v{font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1.1;text-align:right}
+.v.unk{color:var(--clay)}
+.v.ok{color:#9fd6a8}
+.v.bad{color:#ff8a80}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.how{grid-column:1/-1;max-width:75ch;color:#cfd8d1}
+.how h2{font-family:"Barlow Condensed",sans-serif;font-size:28px;color:var(--chalk);margin:24px 0 6px}
+.how li{margin:4px 0}
+.err{background:#3a1512;border-left:4px solid var(--ball);padding:10px 12px;margin-top:12px;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sim" role="note">Live preview only: nothing here controls a bowling machine, and no video leaves this device.</div>
+<header>
+  <h1>Live nets view</h1>
+  <p>Point your camera at the batter side-on, whole body in frame. The page tracks the batter's body and looks for a moving red or white ball, live, and says "unknown" whenever it isn't confident.</p>
+</header>
+<main>
+  <section aria-label="Camera">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="idle" id="idle">Press <strong>&nbsp;Start camera&nbsp;</strong> and allow camera access when your browser asks.</div>
+    </div>
+    <div class="controls">
+      <button id="start">Start camera</button>
+      <button id="stop" class="ghost" disabled>Stop</button>
+      <label class="inline" for="cam">Camera <select id="cam"><option value="">Default</option></select></label>
+      <label class="inline" for="hand">Batter <select id="hand"><option value="R">Right-handed</option><option value="L">Left-handed</option></select></label>
+      <label class="inline"><input type="checkbox" id="mirror" checked> Mirror view</label>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <aside class="board" aria-live="polite" aria-label="Live readings">
+    <h2>Readings</h2>
+    <div class="row"><span class="k">Camera</span><span class="v" id="r-cam">off</span></div>
+    <div class="row"><span class="k">Frames per second</span><span class="v" id="r-fps">–</span></div>
+    <div class="row"><span class="k">Batter found</span><span class="v unk" id="r-pose">unknown</span></div>
+    <div class="row"><span class="k">Head over front knee</span><span class="v unk" id="r-head">unknown</span></div>
+    <div class="row"><span class="k">Stride (relative)</span><span class="v unk" id="r-stride">unknown</span></div>
+    <div class="row"><span class="k">Ball</span><span class="v unk" id="r-ball">unknown</span></div>
+    <div class="row"><span class="k">Ball speed on screen</span><span class="v unk" id="r-bspeed">unknown</span></div>
+    <p class="note">Stride and ball speed are relative to the picture, not metres or km/h: a single uncalibrated camera can't measure real distances. The full lab app does that after the coach marks the stumps and creases.</p>
+  </aside>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>Your browser opens the camera. Frames are processed on this device only and are never uploaded or saved.</li>
+      <li>A body-pose model (Google MediaPipe Pose, Apache-2.0) finds 33 points on the batter every frame. Points under 60% confidence are not drawn and their readings show "unknown".</li>
+      <li>Head over front knee compares the head's position with the front knee, scaled by the batter's torso length. Front leg is the left leg for a right-hander.</li>
+      <li>The ball finder compares each frame with the last one and keeps small red or white blobs that are moving and are not part of the batter's body. A ball is only reported after it has moved steadily for several frames; otherwise it shows "unknown".</li>
+      <li>This page is a live preview of the lab's approach. The ball finder is a simple rule, not the trained model, and it will miss fast deliveries at normal laptop frame rates (30 fps): a ball at 100 km/h travels about 1 metre between frames.</li>
+    </ol>
+    <p>Best results: bright even light, plain background, camera side-on at waist height about 4–6 m away, and a 60 fps camera if you have one.</p>
+  </section>
+</main>
+
+<script type="module">
+import {FilesetResolver, PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const $ = id => document.getElementById(id);
+const video=$("video"), canvas=$("overlay"), ctx=canvas.getContext("2d");
+const small=document.createElement("canvas"); const sctx=small.getContext("2d",{willReadFrequently:true});
+const SW=160, SH=90; small.width=SW; small.height=SH;
+let stream=null, landmarker=null, running=false, prev=null, lastVideoTime=-1;
+let fpsTimes=[], trail=[], ballMiss=0;
+const VIS=0.6;
+
+function showErr(msg){const e=$("err");e.textContent=msg;e.style.display=msg?"block":"none";}
+function set(id,text,cls){const el=$(id);el.textContent=text;el.className="v"+(cls?" "+cls:"");}
+
+async function listCams(){
+  try{
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+    const sel=$("cam"), cur=sel.value; sel.innerHTML='<option value="">Default</option>';
+    devs.forEach((d,i)=>{const o=document.createElement("option");o.value=d.deviceId;o.textContent=d.label||("Camera "+(i+1));sel.appendChild(o);});
+    sel.value=cur;
+  }catch(e){}
+}
+
+async function loadModel(){
+  if(landmarker) return landmarker;
+  set("r-pose","loading model…","unk");
+  const fileset=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opts=(delegate)=>({baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:0.5,minTrackingConfidence:0.5});
+  try{landmarker=await PoseLandmarker.createFromOptions(fileset,opts("GPU"));}
+  catch(e){landmarker=await PoseLandmarker.createFromOptions(fileset,opts("CPU"));}
+  return landmarker;
+}
+
+async function start(){
+  showErr("");
+  if(!window.isSecureContext){showErr("The camera only works on a secure (https) page. Open this page from its https:// address.");return;}
+  if(!navigator.mediaDevices?.getUserMedia){showErr("This browser can't open a camera. Try the latest Chrome or Edge.");return;}
+  $("start").disabled=true;
+  try{
+    const id=$("cam").value;
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:id?{exact:id}:undefined,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}});
+  }catch(e){
+    $("start").disabled=false;
+    const n=e.name;
+    showErr(n==="NotAllowedError"?"Camera access was blocked. Click the camera icon in the address bar, allow it, then press Start camera again.":
+            n==="NotFoundError"?"No camera was found. Plug one in or pick another from the Camera list.":
+            n==="NotReadableError"?"The camera is being used by another app (for example Zoom or the Camera app). Close it and try again.":
+            "The camera could not start: "+e.message);
+    return;
+  }
+  video.srcObject=stream; await video.play();
+  $("idle").style.display="none"; $("stop").disabled=false;
+  const s=stream.getVideoTracks()[0].getSettings();
+  set("r-cam",`${s.width}×${s.height}`,"ok");
+  listCams();
+  try{await loadModel();}catch(e){showErr("The pose model could not load (needs internet the first time): "+e.message);}
+  running=true; prev=null; trail=[]; requestAnimationFrame(loop);
+}
+
+function stop(){
+  running=false;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null; ctx.clearRect(0,0,canvas.width,canvas.height);
+  $("idle").style.display="grid"; $("start").disabled=false; $("stop").disabled=true;
+  ["r-pose","r-head","r-stride","r-ball","r-bspeed"].forEach(id=>set(id,"unknown","unk"));
+  set("r-cam","off"); set("r-fps","–");
+}
+
+const EDGES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+
+function loop(){
+  if(!running) return;
+  const vw=video.videoWidth, vh=video.videoHeight;
+  if(vw && (canvas.width!==vw||canvas.height!==vh)){canvas.width=vw;canvas.height=vh;}
+  const mirror=$("mirror").checked;
+  video.style.transform=canvas.style.transform=mirror?"scaleX(-1)":"none";
+  const now=performance.now();
+  if(video.currentTime!==lastVideoTime && vw){
+    lastVideoTime=video.currentTime;
+    fpsTimes.push(now); while(fpsTimes.length&&now-fpsTimes[0]>1000) fpsTimes.shift();
+    set("r-fps",String(fpsTimes.length),fpsTimes.length>=50?"ok":"");
+    ctx.clearRect(0,0,vw,vh);
+    let pose=null;
+    if(landmarker){try{pose=landmarker.detectForVideo(video,now).landmarks?.[0]||null;}catch(e){}}
+    const box=drawPose(pose,vw,vh);
+    findBall(vw,vh,box,now);
+  }
+  requestAnimationFrame(loop);
+}
+
+function drawPose(lm,vw,vh){
+  if(!lm){set("r-pose","not found","unk");set("r-head","unknown","unk");set("r-stride","unknown","unk");return null;}
+  const ok=i=>lm[i]&&(lm[i].visibility??0)>=VIS;
+  const P=i=>[lm[i].x*vw,lm[i].y*vh];
+  ctx.lineWidth=Math.max(3,vw/320); ctx.strokeStyle="#9fd6a8"; ctx.fillStyle="#F5F6F1";
+  for(const [a,b] of EDGES){ if(ok(a)&&ok(b)){const [x1,y1]=P(a),[x2,y2]=P(b);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();} }
+  for(let i=0;i<33;i++){ if(ok(i)){const [x,y]=P(i);ctx.beginPath();ctx.arc(x,y,Math.max(3,vw/300),0,7);ctx.fill();} }
+  const core=[0,11,12,23,24,25,26,27,28].filter(ok).length;
+  set("r-pose",core>=7?"yes":"partly ("+core+"/9 points)",core>=7?"ok":"unk");
+  // bounding box of visible points, used to ignore the body when looking for the ball
+  let xs=[],ys=[]; for(let i=0;i<33;i++) if(ok(i)){xs.push(lm[i].x);ys.push(lm[i].y);}
+  const box=xs.length?{x1:Math.min(...xs)-.04,x2:Math.max(...xs)+.04,y1:Math.min(...ys)-.06,y2:Math.max(...ys)+.03}:null;
+  // head over front knee
+  const right=$("hand").value==="R";
+  const knee=right?25:26; // front leg: left for a right-hander (image-independent landmark naming)
+  if(ok(0)&&ok(knee)&&ok(11)&&ok(12)&&ok(23)&&ok(24)){
+    const sh=[(lm[11].x+lm[12].x)/2*vw,(lm[11].y+lm[12].y)/2*vh], hp=[(lm[23].x+lm[24].x)/2*vw,(lm[23].y+lm[24].y)/2*vh];
+    const torso=Math.hypot(sh[0]-hp[0],sh[1]-hp[1]);
+    const off=Math.abs(lm[0].x*vw-lm[knee].x*vw)/torso;
+    const over=off<0.25;
+    set("r-head",over?"over":"not over ("+off.toFixed(2)+")",over?"ok":"bad");
+    const [kx,ky]=P(knee),[hx,hy]=P(0); ctx.setLineDash([8,6]); ctx.strokeStyle=over?"#9fd6a8":"#ff8a80";
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(kx,ky);ctx.stroke();ctx.setLineDash([]);
+  } else set("r-head","unknown","unk");
+  // stride relative to leg length
+  if(ok(23)&&ok(24)&&ok(27)&&ok(28)){
+    const leg=(Math.hypot(lm[23].x*vw-lm[27].x*vw,lm[23].y*vh-lm[27].y*vh)+Math.hypot(lm[24].x*vw-lm[28].x*vw,lm[24].y*vh-lm[28].y*vh))/2;
+    const st=Math.hypot(lm[27].x*vw-lm[28].x*vw,lm[27].y*vh-lm[28].y*vh)/leg;
+    set("r-stride",st.toFixed(2)+" × leg","");
+  } else set("r-stride","unknown","unk");
+  return box;
+}
+
+function findBall(vw,vh,box,now){
+  sctx.drawImage(video,0,0,SW,SH);
+  const cur=sctx.getImageData(0,0,SW,SH).data;
+  if(!prev){prev=new Uint8ClampedArray(cur);return;}
+  const mask=new Uint8Array(SW*SH); let changed=0;
+  for(let i=0,p=0;i<SW*SH;i++,p+=4){
+    const r=cur[p],g=cur[p+1],b=cur[p+2];
+    const d=Math.abs(r-prev[p])+Math.abs(g-prev[p+1])+Math.abs(b-prev[p+2]);
+    if(d>60){changed++;
+      const red=r>110&&r>g+45&&r>b+45, white=r>200&&g>200&&b>200;
+      if(red||white){
+        const x=(i%SW)/SW, y=Math.floor(i/SW)/SH;
+        if(!box||x<box.x1||x>box.x2||y<box.y1||y>box.y2) mask[i]=1;
+      }
+    }
+  }
+  prev.set(cur);
+  const camMoving=changed>SW*SH*0.25;
+  // connected blobs
+  const seen=new Uint8Array(SW*SH), blobs=[];
+  for(let i=0;i<mask.length;i++){ if(!mask[i]||seen[i]) continue;
+    let stack=[i],n=0,sx=0,sy=0; seen[i]=1;
+    while(stack.length){const j=stack.pop();n++;sx+=j%SW;sy+=Math.floor(j/SW);
+      for(const k of [j-1,j+1,j-SW,j+SW]){ if(k>=0&&k<mask.length&&mask[k]&&!seen[k]&&Math.abs((k%SW)-(j%SW))<=1){seen[k]=1;stack.push(k);} } }
+    if(n>=1&&n<=40) blobs.push({x:(sx/n+.5)/SW,y:(sy/n+.5)/SH,n});
+  }
+  let pick=null;
+  if(!camMoving&&blobs.length&&blobs.length<=6){
+    const last=trail[trail.length-1];
+    if(last&&now-last.t<250){ const pred=trail.length>1?{x:last.x+(last.x-trail[trail.length-2].x),y:last.y+(last.y-trail[trail.length-2].y)}:last;
+      blobs.sort((a,b)=>Math.hypot(a.x-pred.x,a.y-pred.y)-Math.hypot(b.x-pred.x,b.y-pred.y));
+      if(Math.hypot(blobs[0].x-pred.x,blobs[0].y-pred.y)<0.25) pick=blobs[0];
+    } else if(blobs.length===1) pick=blobs[0];
+  }
+  if(pick){trail.push({x:pick.x,y:pick.y,t:now});ballMiss=0;} else if(++ballMiss>4) trail=[];
+  while(trail.length&&now-trail[0].t>600) trail.shift();
+  // verdict: at least 4 points moving steadily
+  let verdict=false, speed=0;
+  if(trail.length>=4){
+    const a=trail[0],b=trail[trail.length-1], dt=(b.t-a.t)/1000;
+    speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(dt,1e-3); // frame-widths per second
+    verdict=speed>0.6;
+  }
+  if(camMoving){set("r-ball","unknown (camera moving)","unk");set("r-bspeed","unknown","unk");}
+  else if(verdict){set("r-ball","moving ball seen","ok");set("r-bspeed",speed.toFixed(1)+" screens/s","");}
+  else {set("r-ball","unknown","unk");set("r-bspeed","unknown","unk");}
+  if(trail.length){
+    ctx.strokeStyle=verdict?"#C0281F":"rgba(201,166,107,.8)"; ctx.lineWidth=Math.max(3,vw/300);
+    ctx.beginPath(); trail.forEach((p,i)=>{const x=p.x*vw,y=p.y*vh; i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
+    const l=trail[trail.length-1]; ctx.beginPath(); ctx.arc(l.x*vw,l.y*vh,Math.max(8,vw/90),0,7); ctx.stroke();
+  }
+}
+
+$("start").addEventListener("click",start);
+$("stop").addEventListener("click",stop);
+$("cam").addEventListener("change",()=>{if(running){stop();start();}});
+window.addEventListener("pagehide",stop);
+listCams();
+</script>
+</body>
+</html>
